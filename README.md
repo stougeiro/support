@@ -1,11 +1,13 @@
-![PHP](https://img.shields.io/badge/PHP-%20^8.2-777BB4)
+[English](README.md) | [Português](README.pt.md)
+
+![PHP](https://img.shields.io/badge/PHP-%20^8.3-777BB4)
 ![PHPStan-Level](https://img.shields.io/badge/PHPStan-Level%209-224488)
 ![Pest-php](https://img.shields.io/badge/Tests-Passed-019733)
 ![License](https://img.shields.io/badge/License-MIT-777)
 
 # Support
 
-A lightweight collection of utility helpers designed to provide small, predictable, and strongly typed building blocks for PHP applications. Each helper focuses on a single responsibility, offering safe and consistent operations for arrays, strings, files, directories, tokens, dates, and more.
+A lightweight collection of utility helpers designed to provide small, predictable, and strongly typed building blocks for PHP applications. Each helper focuses on a single responsibility, offering safe and consistent operations for arrays, strings, files, directories, dates, and more.
 
 
 ## ✨ Features
@@ -23,7 +25,7 @@ A lightweight collection of utility helpers designed to provide small, predictab
   Pure PHP utilities — fast, portable, and framework-agnostic.
 
 - **Safety-oriented**
-  Careful handling of strings, paths, files, tokens, and sensitive values.
+  Careful handling of strings, paths, files, and sensitive values.
 
 
 ## 📦 Installation
@@ -254,7 +256,7 @@ Modern applications often need small, reliable helpers — but frameworks tend t
 - **Predictable behavior** — every method does exactly what its name says, nothing more.
 - **Strict typing** — fully compatible with PHPStan Level 9, the highest level of static analysis available. This catches bugs before they reach production.
 - **Zero dependencies** — pure PHP, no third-party packages. Fast, portable, and framework-agnostic.
-- **Comprehensive test coverage** — 348 tests (unit, feature, and performance) ensure every method works correctly across edge cases, multibyte strings, and real-world scenarios.
+- **Comprehensive test coverage** — 377 tests (unit, feature, and performance) ensure every method works correctly across edge cases, multibyte strings, and real-world scenarios.
 - **Safe operations** — careful handling of null inputs, multibyte characters, encoding fallbacks, and filesystem paths.
 
 It's a foundation you can trust, especially when building systems that value clarity, correctness, and long-term maintainability.
