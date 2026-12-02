@@ -1,463 +1,463 @@
 <?php declare(strict_types=1);
 
-    namespace STDW\Support;
+namespace STDW\Support;
+
+
+/**
+ * Array utilities helper.
+ *
+ * Provides lightweight, strictly-typed helpers for working with arrays.
+ * Focuses on safe normalization, wrapping, inspection, and polyfills for
+ * PHP 8.4+ functions. All methods are static and designed for use in
+ * low-level support code.
+ */
+final class Arr
+{
+    /**
+     * Checks whether the given array is empty.
+     *
+     * Typed wrapper for `$array === []`.
+     * Guarantees the input is an array before comparison.
+     *
+     * @param array<mixed> $array
+     * @return bool
+     */
+    public static function empty(array $array): bool
+    {
+        return $array === [];
+    }
+
+    /**
+     * Removes and returns the first element of the array (by reference).
+     *
+     * Equivalent to a "queue shift". Uses array_key_first() (PHP 7.3+)
+     * to retrieve the key without iterating. Returns null if empty.
+     *
+     * @param array<mixed> $array
+     * @return array<mixed>|null
+     */
+    public static function kshift(array &$array): array|null
+    {
+        if (self::empty($array)) {
+            return null;
+        }
+
+        $key = array_key_first($array);
+        $item = array($key => $array[$key]);
+
+        unset($array[$key]);
+
+        return $item;
+    }
+
+    /**
+     * Removes and returns the last element of the array (by reference).
+     *
+     * Equivalent to a "stack pop". Uses array_key_last() (PHP 7.3+)
+     * to retrieve the key without iterating. Returns null if empty.
+     *
+     * @param array<mixed> $array
+     * @return array<mixed>|null
+     */
+    public static function kpop(array &$array): array|null
+    {
+        if (self::empty($array)) {
+            return null;
+        }
+
+        $key = array_key_last($array);
+        $item = array($key => $array[$key]);
+
+        unset($array[$key]);
+
+        return $item;
+    }
+
+    /**
+     * Removes and returns the value of a specific key (by reference).
+     *
+     * Uses array_key_exists() instead of isset() because isset() returns
+     * false when the value is null. Here the key may exist with a null
+     * value and should still be returned.
+     *
+     * @param string|int $key
+     * @param array<mixed> $array
+     * @return mixed
+     */
+    public static function grab(string|int $key, array &$array): mixed
+    {
+        if ( ! array_key_exists($key, $array)) {
+            return null;
+        }
+
+        $item = $array[$key];
+
+        unset($array[$key]);
+
+        return $item;
+    }
+
+    /**
+     * Wraps a value in an array.
+     *
+     * If the value is already an array, returns it unchanged.
+     * If null, returns an empty array.
+     * Otherwise, wraps it in [$item].
+     * Useful for normalizing inputs that may be single-value or array.
+     *
+     * @param mixed $item
+     * @return array<mixed>
+     */
+    public static function wrap(mixed $item): array
+    {
+        if ($item === null) {
+            return [];
+        }
+
+        return is_array($item) ? $item : [$item];
+    }
+
+    /**
+     * Checks whether all given keys exist in the array.
+     *
+     * Iterates over the requested keys and verifies each exists.
+     * Short-circuit: stops at the first missing key.
+     * Complexity: O(k) where k = number of keys to check.
+     *
+     * @param array<int|string> $keys
+     * @param array<mixed> $array
+     * @return bool
+     */
+    public static function keysExists(array $keys, array $array): bool
+    {
+        foreach ($keys as $key) {
+            if ( ! array_key_exists($key, $array)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Returns a new array containing only the given keys.
+     *
+     * Uses array_intersect_key() (C-level) with array_flip() for
+     * O(1) key lookup. Preserves original array order.
+     *
+     * @param array<mixed> $array
+     * @param array<int|string> $keys
+     * @return array<mixed>
+     */
+    public static function only(array $array, array $keys): array
+    {
+        return array_intersect_key($array, array_flip($keys));
+    }
+
+    /**
+     * Returns a new array excluding the given keys.
+     *
+     * Uses array_diff_key() (C-level) with array_flip() for
+     * efficient removal. Preserves original array order.
+     *
+     * @param array<mixed> $array
+     * @param array<int|string> $keys
+     * @return array<mixed>
+     */
+    public static function except(array $array, array $keys): array
+    {
+        return array_diff_key($array, array_flip($keys));
+    }
+
+    /**
+     * Flattens an array into a single dimension.
+     *
+     * Preserves only leaf values (non-arrays). Keys are discarded.
+     * Recursive helper ensures correct left-to-right order.
+     * Stack depth equals max nesting depth, not total elements.
+     * O(n) where n = total leaf values.
+     *
+     * @param array<mixed> $array
+     * @return array<mixed>
+     */
+    public static function flatten(array $array): array
+    {
+        $result = [];
+
+        self::flattenWalk($array, $result);
+
+        return $result;
+    }
+
+    /**
+     * Polyfill for PHP 8.4's array_any().
+     *
+     * Returns true if the callback returns true for any element.
+     * Short-circuit: stops at the first match.
+     *
+     * @param array<mixed> $array
+     * @param callable(mixed, int|string): bool $callback
+     * @return bool
+     */
+    public static function any(array $array, callable $callback): bool
+    {
+        foreach ($array as $key => $value) {
+            if ($callback($value, $key) === true) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Polyfill for PHP 8.4's array_all().
+     *
+     * Returns true if the callback returns true for all elements.
+     * Returns true for empty arrays (vacuous truth).
+     * Short-circuit: stops at the first false.
+     *
+     * @param array<mixed> $array
+     * @param callable(mixed, int|string): bool $callback
+     * @return bool
+     */
+    public static function all(array $array, callable $callback): bool
+    {
+        foreach ($array as $key => $value) {
+            if ($callback($value, $key) !== true) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Polyfill for PHP 8.4's array_find().
+     *
+     * Returns the value of the first element whose callback returns true.
+     * Returns null if no element satisfies the callback.
+     * Short-circuit: stops at the first match.
+     *
+     * @param array<mixed> $array
+     * @param callable(mixed, int|string): bool $callback
+     * @return mixed|null
+     */
+    public static function find(array $array, callable $callback): mixed
+    {
+        foreach ($array as $key => $value) {
+            if ($callback($value, $key) === true) {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Polyfill for PHP 8.4's array_find_key().
+     *
+     * Returns the key of the first element whose callback returns true.
+     * Returns null if no element satisfies the callback.
+     * Short-circuit: stops at the first match.
+     *
+     * @param array<mixed> $array
+     * @param callable(mixed, int|string): bool $callback
+     * @return int|string|null
+     */
+    public static function findKey(array $array, callable $callback): int|string|null
+    {
+        foreach ($array as $key => $value) {
+            if ($callback($value, $key) === true) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Polyfill for PHP 8.5's array_first().
+     *
+     * Returns the first value of the array (in internal pointer order).
+     * Returns null if the array is empty.
+     * Complexity: O(1).
+     *
+     * @param array<mixed> $array
+     * @return mixed|null
+     */
+    public static function first(array $array): mixed
+    {
+        return $array === [] ? null : $array[array_key_first($array)];
+    }
+
+    /**
+     * Polyfill for PHP 8.5's array_last().
+     *
+     * Returns the last value of the array (in internal pointer order).
+     * Returns null if the array is empty.
+     * Complexity: O(1).
+     *
+     * @param array<mixed> $array
+     * @return mixed|null
+     */
+    public static function last(array $array): mixed
+    {
+        return $array === [] ? null : $array[array_key_last($array)];
+    }
+
+    /**
+     * Flattens a nested array into dot notation.
+     *
+     * Converts ['a' => ['b' => ['c' => 1]]] into ['a.b.c' => 1].
+     * Useful for normalizing configs, nested data, etc.
+     * Recursive — uses direct assignment (O(1) amortized) instead
+     * of array_merge in a loop (O(n^2) worst case).
+     *
+     * @param array<mixed> $array
+     * @param string $prefix
+     * @return array<string, mixed>
+     */
+    public static function dot(array $array, string $prefix = ''): array
+    {
+        $result = [];
+
+        foreach ($array as $key => $value) {
+            $newKey = $prefix === '' ? (string) $key : $prefix . '.' . $key;
+
+            if (is_array($value) && $value !== []) {
+                foreach (self::dot($value, $newKey) as $k => $v) {
+                    $result[$k] = $v;
+                }
+            } else {
+                $result[$newKey] = $value;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Converts a dot notation array back into a nested array.
+     *
+     * Converts ['a.b.c' => 1] into ['a' => ['b' => ['c' => 1]]].
+     * Uses a numeric index instead of array_slice() to avoid
+     * extra allocations at each recursion level.
+     *
+     * @param array<string, mixed> $array
+     * @return array<mixed>
+     */
+    public static function undot(array $array): array
+    {
+        $result = [];
+
+        foreach ($array as $key => $value) {
+            $parts = explode('.', $key);
+            $result = self::undotSet($result, $parts, 0, $value);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Returns N random key => value pairs from the array.
+     *
+     * Works with both lists (indexed) and dictionaries (associative).
+     * Preserves original keys. If $count >= count($array), returns
+     * the entire array shuffled.
+     *
+     * Uses Partial Fisher-Yates (O($count)) instead of rejection
+     * sampling to avoid rejections when $count approaches array size.
+     *
+     * @param array<mixed> $array
+     * @param int $count
+     * @return array<mixed>
+     */
+    public static function random(array $array, int $count = 1): array
+    {
+        if ($array === []) {
+            return [];
+        }
+
+        $count = max(1, $count);
+        $keys = array_keys($array);
+        $total = count($keys);
+
+        if ($count >= $total) {
+            /** Full shuffle: native shuffle() is C-level, faster than manual Fisher-Yates
+             */
+            shuffle($keys);
+
+            $result = [];
+
+            foreach ($keys as $key) {
+                $result[$key] = $array[$key];
+            }
+
+            return $result;
+        }
+
+        /** Partial Fisher-Yates: select $count elements, O($count)
+         */
+        for ($i = 0; $i < $count; $i++) {
+            $j = random_int($i, $total - 1);
+            [$keys[$i], $keys[$j]] = [$keys[$j], $keys[$i]];
+        }
+
+        $result = [];
+
+        for ($i = 0; $i < $count; $i++) {
+            $result[$keys[$i]] = $array[$keys[$i]];
+        }
+
+        return $result;
+    }
+
 
 
     /**
-     * Array utilities helper.
+     * Iterative helper for undot(). Inserts a value into a nested
+     * array using a reference chain to traverse the keys.
+     * No recursion, no stack overflow risk.
      *
-     * Provides lightweight, strictly-typed helpers for working with arrays.
-     * Focuses on safe normalization, wrapping, inspection, and polyfills for
-     * PHP 8.4+ functions. All methods are static and designed for use in
-     * low-level support code.
+     * @param array<mixed> $array
+     * @param list<string> $keys
+     * @param int $index
+     * @param mixed $value
+     * @return array<mixed>
      */
-    final class Arr
+    private static function undotSet(array $array, array $keys, int $index, mixed $value): array
     {
-        /**
-         * Checks whether the given array is empty.
-         *
-         * Typed wrapper for `$array === []`.
-         * Guarantees the input is an array before comparison.
-         *
-         * @param array<mixed> $array
-         * @return bool
-         */
-        public static function empty(array $array): bool
-        {
-            return $array === [];
-        }
+        $current = &$array;
 
-        /**
-         * Removes and returns the first element of the array (by reference).
-         *
-         * Equivalent to a "queue shift". Uses array_key_first() (PHP 7.3+)
-         * to retrieve the key without iterating. Returns null if empty.
-         *
-         * @param array<mixed> $array
-         * @return array<mixed>|null
-         */
-        public static function kshift(array &$array): array|null
-        {
-            if (self::empty($array)) {
-                return null;
+        for ($i = $index, $max = count($keys) - 1; $i < $max; $i++) {
+            $key = $keys[$i];
+
+            if ( ! isset($current[$key]) || ! is_array($current[$key])) {
+                $current[$key] = [];
             }
 
-            $key = array_key_first($array);
-            $item = array($key => $array[$key]);
-
-            unset($array[$key]);
-
-            return $item;
+            $current = &$current[$key];
         }
 
-        /**
-         * Removes and returns the last element of the array (by reference).
-         *
-         * Equivalent to a "stack pop". Uses array_key_last() (PHP 7.3+)
-         * to retrieve the key without iterating. Returns null if empty.
-         *
-         * @param array<mixed> $array
-         * @return array<mixed>|null
-         */
-        public static function kpop(array &$array): array|null
-        {
-            if (self::empty($array)) {
-                return null;
-            }
+        $current[$keys[$max]] = $value;
 
-            $key = array_key_last($array);
-            $item = array($key => $array[$key]);
+        return $array;
+    }
 
-            unset($array[$key]);
-
-            return $item;
-        }
-
-        /**
-         * Removes and returns the value of a specific key (by reference).
-         *
-         * Uses array_key_exists() instead of isset() because isset() returns
-         * false when the value is null. Here the key may exist with a null
-         * value and should still be returned.
-         *
-         * @param string|int $key
-         * @param array<mixed> $array
-         * @return mixed
-         */
-        public static function grab(string|int $key, array &$array): mixed
-        {
-            if ( ! array_key_exists($key, $array)) {
-                return null;
-            }
-
-            $item = $array[$key];
-
-            unset($array[$key]);
-
-            return $item;
-        }
-
-        /**
-         * Wraps a value in an array.
-         *
-         * If the value is already an array, returns it unchanged.
-         * If null, returns an empty array.
-         * Otherwise, wraps it in [$item].
-         * Useful for normalizing inputs that may be single-value or array.
-         *
-         * @param mixed $item
-         * @return array<mixed>
-         */
-        public static function wrap(mixed $item): array
-        {
-            if ($item === null) {
-                return [];
-            }
-
-            return is_array($item) ? $item : [$item];
-        }
-
-        /**
-         * Checks whether all given keys exist in the array.
-         *
-         * Iterates over the requested keys and verifies each exists.
-         * Short-circuit: stops at the first missing key.
-         * Complexity: O(k) where k = number of keys to check.
-         *
-         * @param array<int|string> $keys
-         * @param array<mixed> $array
-         * @return bool
-         */
-        public static function keysExists(array $keys, array $array): bool
-        {
-            foreach ($keys as $key) {
-                if ( ! array_key_exists($key, $array)) {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        /**
-         * Returns a new array containing only the given keys.
-         *
-         * Uses array_intersect_key() (C-level) with array_flip() for
-         * O(1) key lookup. Preserves original array order.
-         *
-         * @param array<mixed> $array
-         * @param array<int|string> $keys
-         * @return array<mixed>
-         */
-        public static function only(array $array, array $keys): array
-        {
-            return array_intersect_key($array, array_flip($keys));
-        }
-
-        /**
-         * Returns a new array excluding the given keys.
-         *
-         * Uses array_diff_key() (C-level) with array_flip() for
-         * efficient removal. Preserves original array order.
-         *
-         * @param array<mixed> $array
-         * @param array<int|string> $keys
-         * @return array<mixed>
-         */
-        public static function except(array $array, array $keys): array
-        {
-            return array_diff_key($array, array_flip($keys));
-        }
-
-        /**
-         * Flattens an array into a single dimension.
-         *
-         * Preserves only leaf values (non-arrays). Keys are discarded.
-         * Recursive helper ensures correct left-to-right order.
-         * Stack depth equals max nesting depth, not total elements.
-         * O(n) where n = total leaf values.
-         *
-         * @param array<mixed> $array
-         * @return array<mixed>
-         */
-        public static function flatten(array $array): array
-        {
-            $result = [];
-
-            self::flattenWalk($array, $result);
-
-            return $result;
-        }
-
-        /**
-         * Polyfill for PHP 8.4's array_any().
-         *
-         * Returns true if the callback returns true for any element.
-         * Short-circuit: stops at the first match.
-         *
-         * @param array<mixed> $array
-         * @param callable(mixed, int|string): bool $callback
-         * @return bool
-         */
-        public static function any(array $array, callable $callback): bool
-        {
-            foreach ($array as $key => $value) {
-                if ($callback($value, $key) === true) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        /**
-         * Polyfill for PHP 8.4's array_all().
-         *
-         * Returns true if the callback returns true for all elements.
-         * Returns true for empty arrays (vacuous truth).
-         * Short-circuit: stops at the first false.
-         *
-         * @param array<mixed> $array
-         * @param callable(mixed, int|string): bool $callback
-         * @return bool
-         */
-        public static function all(array $array, callable $callback): bool
-        {
-            foreach ($array as $key => $value) {
-                if ($callback($value, $key) !== true) {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        /**
-         * Polyfill for PHP 8.4's array_find().
-         *
-         * Returns the value of the first element whose callback returns true.
-         * Returns null if no element satisfies the callback.
-         * Short-circuit: stops at the first match.
-         *
-         * @param array<mixed> $array
-         * @param callable(mixed, int|string): bool $callback
-         * @return mixed|null
-         */
-        public static function find(array $array, callable $callback): mixed
-        {
-            foreach ($array as $key => $value) {
-                if ($callback($value, $key) === true) {
-                    return $value;
-                }
-            }
-
-            return null;
-        }
-
-        /**
-         * Polyfill for PHP 8.4's array_find_key().
-         *
-         * Returns the key of the first element whose callback returns true.
-         * Returns null if no element satisfies the callback.
-         * Short-circuit: stops at the first match.
-         *
-         * @param array<mixed> $array
-         * @param callable(mixed, int|string): bool $callback
-         * @return int|string|null
-         */
-        public static function findKey(array $array, callable $callback): int|string|null
-        {
-            foreach ($array as $key => $value) {
-                if ($callback($value, $key) === true) {
-                    return $key;
-                }
-            }
-
-            return null;
-        }
-
-        /**
-         * Polyfill for PHP 8.5's array_first().
-         *
-         * Returns the first value of the array (in internal pointer order).
-         * Returns null if the array is empty.
-         * Complexity: O(1).
-         *
-         * @param array<mixed> $array
-         * @return mixed|null
-         */
-        public static function first(array $array): mixed
-        {
-            return $array === [] ? null : $array[array_key_first($array)];
-        }
-
-        /**
-         * Polyfill for PHP 8.5's array_last().
-         *
-         * Returns the last value of the array (in internal pointer order).
-         * Returns null if the array is empty.
-         * Complexity: O(1).
-         *
-         * @param array<mixed> $array
-         * @return mixed|null
-         */
-        public static function last(array $array): mixed
-        {
-            return $array === [] ? null : $array[array_key_last($array)];
-        }
-
-        /**
-         * Flattens a nested array into dot notation.
-         *
-         * Converts ['a' => ['b' => ['c' => 1]]] into ['a.b.c' => 1].
-         * Useful for normalizing configs, nested data, etc.
-         * Recursive — uses direct assignment (O(1) amortized) instead
-         * of array_merge in a loop (O(n^2) worst case).
-         *
-         * @param array<mixed> $array
-         * @param string $prefix
-         * @return array<string, mixed>
-         */
-        public static function dot(array $array, string $prefix = ''): array
-        {
-            $result = [];
-
-            foreach ($array as $key => $value) {
-                $newKey = $prefix === '' ? (string) $key : $prefix . '.' . $key;
-
-                if (is_array($value) && $value !== []) {
-                    foreach (self::dot($value, $newKey) as $k => $v) {
-                        $result[$k] = $v;
-                    }
-                } else {
-                    $result[$newKey] = $value;
-                }
-            }
-
-            return $result;
-        }
-
-        /**
-         * Converts a dot notation array back into a nested array.
-         *
-         * Converts ['a.b.c' => 1] into ['a' => ['b' => ['c' => 1]]].
-         * Uses a numeric index instead of array_slice() to avoid
-         * extra allocations at each recursion level.
-         *
-         * @param array<string, mixed> $array
-         * @return array<mixed>
-         */
-        public static function undot(array $array): array
-        {
-            $result = [];
-
-            foreach ($array as $key => $value) {
-                $parts = explode('.', $key);
-                $result = self::undotSet($result, $parts, 0, $value);
-            }
-
-            return $result;
-        }
-
-        /**
-         * Returns N random key => value pairs from the array.
-         *
-         * Works with both lists (indexed) and dictionaries (associative).
-         * Preserves original keys. If $count >= count($array), returns
-         * the entire array shuffled.
-         *
-         * Uses Partial Fisher-Yates (O($count)) instead of rejection
-         * sampling to avoid rejections when $count approaches array size.
-         *
-         * @param array<mixed> $array
-         * @param int $count
-         * @return array<mixed>
-         */
-        public static function random(array $array, int $count = 1): array
-        {
-            if ($array === []) {
-                return [];
-            }
-
-            $count = max(1, $count);
-            $keys = array_keys($array);
-            $total = count($keys);
-
-            if ($count >= $total) {
-                /** Full shuffle: native shuffle() is C-level, faster than manual Fisher-Yates
-                 */
-                shuffle($keys);
-
-                $result = [];
-
-                foreach ($keys as $key) {
-                    $result[$key] = $array[$key];
-                }
-
-                return $result;
-            }
-
-            /** Partial Fisher-Yates: select $count elements, O($count)
-             */
-            for ($i = 0; $i < $count; $i++) {
-                $j = random_int($i, $total - 1);
-                [$keys[$i], $keys[$j]] = [$keys[$j], $keys[$i]];
-            }
-
-            $result = [];
-
-            for ($i = 0; $i < $count; $i++) {
-                $result[$keys[$i]] = $array[$keys[$i]];
-            }
-
-            return $result;
-        }
-
-
-
-        /**
-         * Iterative helper for undot(). Inserts a value into a nested
-         * array using a reference chain to traverse the keys.
-         * No recursion, no stack overflow risk.
-         *
-         * @param array<mixed> $array
-         * @param list<string> $keys
-         * @param int $index
-         * @param mixed $value
-         * @return array<mixed>
-         */
-        private static function undotSet(array $array, array $keys, int $index, mixed $value): array
-        {
-            $current = &$array;
-
-            for ($i = $index, $max = count($keys) - 1; $i < $max; $i++) {
-                $key = $keys[$i];
-
-                if ( ! isset($current[$key]) || ! is_array($current[$key])) {
-                    $current[$key] = [];
-                }
-
-                $current = &$current[$key];
-            }
-
-            $current[$keys[$max]] = $value;
-
-            return $array;
-        }
-
-        /**
-         * @param array<mixed> $array
-         * @param array<mixed> $result
-         * @return void
-         */
-        private static function flattenWalk(array $array, array &$result): void
-        {
-            foreach ($array as $value) {
-                if (is_array($value)) {
-                    self::flattenWalk($value, $result);
-                } else {
-                    $result[] = $value;
-                }
+    /**
+     * @param array<mixed> $array
+     * @param array<mixed> $result
+     * @return void
+     */
+    private static function flattenWalk(array $array, array &$result): void
+    {
+        foreach ($array as $value) {
+            if (is_array($value)) {
+                self::flattenWalk($value, $result);
+            } else {
+                $result[] = $value;
             }
         }
     }
+}
