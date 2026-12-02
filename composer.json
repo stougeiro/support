@@ -1,6 +1,6 @@
 {
     "name": "stougeiro/support",
-    "description": "Lightweight PHP 8.3+ utilities for arrays, strings, dates, passwords, files, base64, and TTL — zero dependencies, PHPStan Level 9.",
+    "description": "Lightweight, dependency-free PHP 8.3+ static helpers for arrays, strings, dates, passwords, filesystem operations, URL-safe Base64 and TTL values.",
     "type": "library",
     "minimum-stability": "stable",
     "prefer-stable": true,
