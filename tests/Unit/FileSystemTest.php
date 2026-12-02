@@ -1,6 +1,14 @@
-<?php
+<?php declare(strict_types=1);
 
 use STDW\Support\FileSystem;
+use Tests\Support\FileSystemTestable;
+
+afterEach(function () {
+    FileSystemTestable::$failCopy = false;
+    FileSystemTestable::$failFinfoOpen = false;
+    FileSystemTestable::$failFinfoRead = false;
+    FileSystemTestable::$failMimeContentType = false;
+});
 
 // ---------------------------------------------------------------
 // absolute()
@@ -308,4 +316,48 @@ test('mime detects php file', function () {
 
 test('mime returns default for non-existent file', function () {
     expect(FileSystem::mime('/nonexistent/file.txt'))->toBe('application/octet-stream');
+});
+
+test('copy returns false when a file copy fails', function () {
+    $src = sys_get_temp_dir() . '/fs_test_copy_fail_src_' . uniqid();
+    $dst = sys_get_temp_dir() . '/fs_test_copy_fail_dst_' . uniqid();
+    mkdir($src);
+    file_put_contents($src . '/file.txt', 'data');
+    FileSystemTestable::$failCopy = true;
+
+    expect(FileSystemTestable::copy($src, $dst))->toBeFalse();
+
+    FileSystem::rrmdir($src);
+    FileSystem::rrmdir($dst);
+});
+
+test('mime falls back when finfo is unavailable', function () {
+    $tmp = sys_get_temp_dir() . '/fs_test_mime_fallback_' . uniqid() . '.txt';
+    file_put_contents($tmp, 'hello');
+    FileSystemTestable::$failFinfoOpen = true;
+
+    expect(FileSystemTestable::mime($tmp))->toBe('text/plain');
+
+    unlink($tmp);
+});
+
+test('mime falls back when finfo_file fails', function () {
+    $tmp = sys_get_temp_dir() . '/fs_test_mime_finfo_fail_' . uniqid() . '.txt';
+    file_put_contents($tmp, 'hello');
+    FileSystemTestable::$failFinfoRead = true;
+
+    expect(FileSystemTestable::mime($tmp))->toBe('text/plain');
+
+    unlink($tmp);
+});
+
+test('mime returns default when all detectors fail', function () {
+    $tmp = sys_get_temp_dir() . '/fs_test_mime_all_fail_' . uniqid() . '.txt';
+    file_put_contents($tmp, 'hello');
+    FileSystemTestable::$failFinfoOpen = true;
+    FileSystemTestable::$failMimeContentType = true;
+
+    expect(FileSystemTestable::mime($tmp))->toBe('application/octet-stream');
+
+    unlink($tmp);
 });

@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 use STDW\Support\Str;
 
@@ -186,4 +186,12 @@ test('isFqcn returns false for spaces', function () {
 
 test('isFqcn returns false for special characters', function () {
     expect(Str::isFqcn('App\\Models\\User-Name'))->toBeFalse();
+});
+
+test('mask returns null for invalid UTF-8', function () {
+    expect(Str::mask('##', "\xFF"))->toBeNull();
+});
+
+test('slugify falls back for unmapped characters', function () {
+    expect(Str::slugify('Olá 你好 🎉'))->toBe('ola');
 });

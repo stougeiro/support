@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 use STDW\Support\Date;
 
@@ -569,4 +569,22 @@ test('fromNow with empty labels uses all defaults', function () {
     $future = date('Y-m-d H:i:s', time() + 7200);
 
     expect(Date::fromNow($future, 'Y-m-d H:i:s', []))->toBe('in 2 hours');
+});
+
+test('ago returns singular hour', function () {
+    $past = date('Y-m-d H:i:s', time() - 3600);
+
+    expect(Date::ago($past, 'Y-m-d H:i:s'))->toBe('1 hour ago');
+});
+
+test('ago returns singular month', function () {
+    $past = date('Y-m-d', strtotime('-30 days'));
+
+    expect(Date::ago($past))->toBe('1 month ago');
+});
+
+test('ago returns plural years', function () {
+    $past = date('Y-m-d', strtotime('-800 days'));
+
+    expect(Date::ago($past))->toBe('2 years ago');
 });

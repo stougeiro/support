@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 use STDW\Support\Password;
 
@@ -251,4 +251,15 @@ test('validate fails on missing symbols', function () {
 
 test('validate passes empty rules', function () {
     expect(Password::validate('anything', []))->toBeTrue();
+});
+
+test('strength returns 0 when all rules are disabled', function () {
+    $rules = [
+        'lowercase' => false,
+        'uppercase' => false,
+        'numbers' => false,
+        'symbols' => false,
+    ];
+
+    expect(Password::strength('longpassword', $rules))->toBe(0);
 });
